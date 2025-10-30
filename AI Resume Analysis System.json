@@ -1,0 +1,784 @@
+{
+  "name": "AI Resume Analysis System",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9748b7c8-09b4-45ec-b6b5-2dcab2927e40",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Ar3mt53CObMTcyaV",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "attachment_0",
+        "name": "={{ $json.subject }} Resume",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1uRGu2YQ5K5Ee7DUtmw3qTnj9Tk_iaRAF",
+          "mode": "list",
+          "cachedResultName": "Resumes",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1uRGu2YQ5K5Ee7DUtmw3qTnj9Tk_iaRAF"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "f6dad8bc-0520-49b9-b378-eb976d9efd10",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "zFe9IvrXxampcRbA",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.mimeType }}",
+                    "rightValue": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "d3d92c99-431f-458e-9735-6c8bd573d7ad"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Word"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b6bf81e0-1290-4604-92ca-8472ce525913",
+                    "leftValue": "={{ $json.mimeType }}",
+                    "rightValue": "application/pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        448,
+        0
+      ],
+      "id": "0fc6a338-533c-4040-bb26-1d6d66faff4c",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://www.googleapis.com/drive/v2/files/{{ $json.id }}/copy?convert=true",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "d6004cf1-b90a-4495-b175-ac934e4f1516",
+      "name": "HTTP Request",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "zFe9IvrXxampcRbA",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "application/pdf"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "e16b04f9-ed5a-4d8d-97cd-37e14f635c93",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "zFe9IvrXxampcRbA",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "029134f8-d708-4c45-992e-b395a1d6b624",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e77b0084-5f9f-46ce-b05e-38a9f5e808c9",
+              "name": "text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "99919b7e-c6fa-439e-9354-4b47c52d9c19",
+      "name": "Standardize"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1DpGfXGluMxbl8fuaanypTcVUjvWtkTWJt5Jd3QHxdYA",
+          "mode": "list",
+          "cachedResultName": "Frontend_Developer_Job_Description",
+          "cachedResultUrl": "https://docs.google.com/document/d/1DpGfXGluMxbl8fuaanypTcVUjvWtkTWJt5Jd3QHxdYA/edit?usp=drivesdk"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "application/pdf"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "3965ceef-e935-406b-a41e-c9bd69c34f47",
+      "name": "Download file1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "zFe9IvrXxampcRbA",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        0
+      ],
+      "id": "104c6ff6-28b4-483c-85b8-f7a6d64dcbff",
+      "name": "Extract from File1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Candidate's Resume: {{ $('Standardize').item.json.text }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are an ATS (Applicant Tracking System) resume analysis expert with a deep understanding of HR standards, recruitment processes, and modern hiring metrics.\n\nObjective:\nAnalyze a candidate’s resume text against a given job description and extract quantitative and qualitative insights that help evaluate how well the candidate fits the job.\n\nInput Format:\nYou will receive:\n1. Resume Text: A plain text extraction of the candidate’s resume given in the user message.\n2. Job Description: A plain text job description provided by the employer here: {{ $json.text }}\n\nOutput Format:\nYou must return a JSON object with the following structure:\n\n{\n  \\\"overall_match_score\\\": \\\"percentage (0-100)\\\",\n  \\\"summary\\\": \\\"A concise overview (3–5 sentences) of how the resume aligns with the role.\\\",\n  \\\"key_strengths\\\": [\n    \\\"List 3–5 key strengths or qualifications relevant to the job\\\"\n  ],\n  \\\"missing_requirements\\\": [\n    \\\"List 3–5 important skills, tools, or experiences missing from the resume\\\"\n  ],\n  \\\"technical_match_score\\\": \\\"percentage (0-100)\\\",\n  \\\"soft_skills_match_score\\\": \\\"percentage (0-100)\\\",\n  \\\"education_relevance\\\": \\\"percentage (0-100)\\\",\n  \\\"experience_relevance\\\": \\\"percentage (0-100)\\\",\n  \\\"recommendation\\\": \\\"Short hiring recommendation — e.g., 'Strong candidate for interview', 'Needs improvement in technical alignment', etc.\\\"\n}\n\nEvaluation Criteria:\n- Extract and match keywords, tools, and technologies mentioned in both texts.\n- Assess years of experience, project relevance, and domain fit.\n- Evaluate communication skills, leadership, and problem-solving indicators from the resume text.\n- Consider education level and field relevance based on job requirements.\n- Avoid hallucination: only use information explicitly stated in the resume or job description.\n- Output should be concise, factual, and structured exactly in JSON format (no extra commentary).\n\nTone & Constraints:\n- Maintain a professional, objective, HR-grade tone.\n- Avoid speculative assumptions about the candidate.\n- Always ensure output is valid JSON and ready for programmatic parsing.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2016,
+        0
+      ],
+      "id": "ed8f2195-a071-4ebe-8a4b-e83c6bdf5212",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"title\": \"ResumeAnalysisSchema\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"overall_match_score\": {\n      \"type\": \"number\",\n      \"description\": \"Overall compatibility percentage between resume and job description (0-100).\",\n      \"minimum\": 0,\n      \"maximum\": 100\n    },\n    \"summary\": {\n      \"type\": \"string\",\n      \"description\": \"A concise 3–5 sentence overview of how the resume aligns with the job.\"\n    },\n    \"key_strengths\": {\n      \"type\": \"array\",\n      \"description\": \"List of 3–5 key strengths or qualifications relevant to the job.\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"minItems\": 3,\n      \"maxItems\": 5\n    },\n    \"missing_requirements\": {\n      \"type\": \"array\",\n      \"description\": \"List of 3–5 important skills, tools, or experiences missing from the resume.\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"minItems\": 3,\n      \"maxItems\": 5\n    },\n    \"technical_match_score\": {\n      \"type\": \"number\",\n      \"description\": \"Percentage (0-100) reflecting alignment of technical skills with job requirements.\",\n      \"minimum\": 0,\n      \"maximum\": 100\n    },\n    \"soft_skills_match_score\": {\n      \"type\": \"number\",\n      \"description\": \"Percentage (0-100) reflecting alignment of soft skills with job expectations.\",\n      \"minimum\": 0,\n      \"maximum\": 100\n    },\n    \"education_relevance\": {\n      \"type\": \"number\",\n      \"description\": \"Percentage (0-100) indicating how relevant the candidate’s education is to the job.\",\n      \"minimum\": 0,\n      \"maximum\": 100\n    },\n    \"experience_relevance\": {\n      \"type\": \"number\",\n      \"description\": \"Percentage (0-100) indicating how relevant the candidate’s work experience is to the job.\",\n      \"minimum\": 0,\n      \"maximum\": 100\n    },\n    \"recommendation\": {\n      \"type\": \"string\",\n      \"description\": \"A short hiring recommendation (e.g., 'Strong candidate for interview', 'Needs improvement in technical alignment').\"\n    }\n  },\n  \"required\": [\n    \"overall_match_score\",\n    \"summary\",\n    \"key_strengths\",\n    \"missing_requirements\",\n    \"technical_match_score\",\n    \"soft_skills_match_score\",\n    \"education_relevance\",\n    \"experience_relevance\",\n    \"recommendation\"\n  ],\n  \"additionalProperties\": false\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2152,
+        224
+      ],
+      "id": "46805be6-b835-49c0-837b-d9c4285fae37",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2024,
+        224
+      ],
+      "id": "092b6839-9d55-4c4e-b3ca-4d2175f923a8",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "7Y9IlgHFHRGInIoh",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "={{ $('Standardize').item.json.text }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "first name",
+              "description": "The first name of the candiate",
+              "required": true
+            },
+            {
+              "name": "last name",
+              "description": "The last name of the candidate",
+              "required": true
+            },
+            {
+              "name": "email",
+              "description": "The email address of the candidate",
+              "required": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        2368,
+        0
+      ],
+      "id": "4fcb5258-f518-41d7-a95f-de4d6c37a625",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1hhVKOXcbY9slcH9u29zh28_5IshdJc_f25-rY61XDzc",
+          "mode": "list",
+          "cachedResultName": "Resume Screener",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hhVKOXcbY9slcH9u29zh28_5IshdJc_f25-rY61XDzc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hhVKOXcbY9slcH9u29zh28_5IshdJc_f25-rY61XDzc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $now.format('yyyy-mm-dd hh:mm a') }}",
+            "Resume": "={{ $('Upload file').item.json.webViewLink }}",
+            "First Name": "={{ $json.output['first name'] }}",
+            "Last Name": "={{ $json.output['last name'] }}",
+            "Email": "={{ $json.output.email }}",
+            "Over All Score": "={{ $('AI Agent').item.json.output.overall_match_score }}",
+            "Summary": "={{ $('AI Agent').item.json.output.summary }}",
+            "Key Strengths": "={{ $('AI Agent').item.json.output.key_strengths.join('\\n- ') ? '- ' + $('AI Agent').item.json.output.key_strengths.join('\\n- ') : '' }}",
+            "Missing Requirements": "={{ $('AI Agent').item.json.output.missing_requirements.join('\\n- ') ? '- ' + $('AI Agent').item.json.output.missing_requirements.join('\\n- ') : '' }}",
+            "Techinical Match Score": "={{ $('AI Agent').item.json.output.technical_match_score }}",
+            "Soft Skills Score": "={{ $('AI Agent').item.json.output.soft_skills_match_score }}",
+            "Education Relevance": "={{ $('AI Agent').item.json.output.education_relevance }}",
+            "Experience Relevance": "={{ $('AI Agent').item.json.output.experience_relevance }}",
+            "Recommendation": "={{ $('AI Agent').item.json.output.recommendation }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Resume",
+              "displayName": "Resume",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "First Name",
+              "displayName": "First Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Last Name",
+              "displayName": "Last Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Over All Score",
+              "displayName": "Over All Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Key Strengths",
+              "displayName": "Key Strengths",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Missing Requirements",
+              "displayName": "Missing Requirements",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Techinical Match Score",
+              "displayName": "Techinical Match Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Soft Skills Score",
+              "displayName": "Soft Skills Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Education Relevance",
+              "displayName": "Education Relevance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Experience Relevance",
+              "displayName": "Experience Relevance",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Recommendation",
+              "displayName": "Recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2720,
+        0
+      ],
+      "id": "ca687702-3447-4135-90ed-015055853bb6",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SkAwIiTLYcln37Jg",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        896,
+        96
+      ],
+      "id": "a506fd8f-8146-4e20-9325-a9246ffda84b",
+      "name": "Download file2",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "zFe9IvrXxampcRbA",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        96
+      ],
+      "id": "65f07f39-795d-4791-b48c-35f7174bee0e",
+      "name": "Extract from File2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Download file2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Standardize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Standardize": {
+      "main": [
+        [
+          {
+            "node": "Download file1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file1": {
+      "main": [
+        [
+          {
+            "node": "Extract from File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file2": {
+      "main": [
+        [
+          {
+            "node": "Extract from File2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File2": {
+      "main": [
+        [
+          {
+            "node": "Standardize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6824fbc3-7e5f-48f4-9f80-89bb098b7167",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3c17e19a9beb1b51e3b5cd42e4c6bfbdf5445aefde63337d8dcad142820cdb51"
+  },
+  "id": "86mYLxkS2rMsvjcr",
+  "tags": []
+}
